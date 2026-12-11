@@ -4,6 +4,7 @@ import { inputCls, Label, Panel } from "../ui/ui";
 
 export default function Controls() {
   const price = useProject((s) => s.material.pricePerMetre);
+
   const setPrice = useProject((s) => s.setPrice);
   const { stockMm, kerfMm, bufferPct, currency } = useProject(
     (s) => s.settings,
@@ -13,7 +14,7 @@ export default function Controls() {
   return (
     <Panel title="Your numbers">
       <div className="grid grid-cols-2 gap-3">
-        <Label text="Price per metre (kr)">
+        <Label text={`Price per metre (${currency})`}>
           <input
             className={inputCls}
             type="number"
