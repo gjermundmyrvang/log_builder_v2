@@ -1,6 +1,6 @@
 # Logbuilder
 
-This is version 2 of my really simple [logbuilder](gjermundmyrvang.github.io/log_builder/) page that lets you create simple constructions. The first version was created with plain html, css and javascript and I fed the whole project to claude and with one command + some instructions I got version 2 that you can check out [here](https://gjermundmyrvang.github.io/log_builder_v2/). Version two just makes it a lot more user friendly and the costlist and assembly guide is really great additions.
+This is version 2 of my really simple [logbuilder](https://gjermundmyrvang.github.io/log_builder/) page that lets you create simple constructions. The first version was created with plain html, css and javascript and I fed the whole project to claude and with one command + some instructions I got version 2 that you can check out [here](https://gjermundmyrvang.github.io/log_builder_v2/). Version two just makes it a lot more user friendly and the costlist and assembly guide is really great additions.
 
 ## How the model works
 
