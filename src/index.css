@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Helvetica Neue", Arial, sans-serif;
+  --color-paper: #ffffff;
+  --color-sheet: #ffffff;
+  --color-ink: #111111;
+  --color-mute: #666666;
+  --color-line: #c8c8c8;
+  --color-wood: #d9b47e;
+  --color-flag: #ff5a1f;
+  --color-ok: #2f8f5b;
+  --color-bad: #c8372d;
+}
+
+body {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  body {
+    background: white;
+  }
+}
