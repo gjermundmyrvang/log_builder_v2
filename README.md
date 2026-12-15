@@ -5,8 +5,10 @@ This is version 2 of my really simple [logbuilder](https://gjermundmyrvang.githu
 ## How the model works
 
 - A log runs along +X, -X, +Y, -Y, +Z or -Z from its start end. Y is up.
-- A log attached to another sits on the parent surface. It never starts inside it. Position 0 and 1 are flush with the parent ends.
-- A log in line with its parent can only join end to end.
+- A log attached to another touches one face of its parent and never starts inside it. By default that is the face it grows out of. You can pick any of the six faces instead, for example the end face of a beam with a log that stands up beside it.
+- Position means different things depending on the joint. For a log standing on a face it places the log along the parent (0 and 1 are flush with the parent ends). For a log lying against a face it sets where the start end sits across that face (0 is flush with the edge it starts from). For an end to end joint it is not used.
+- A log cannot grow into the face it is attached to.
+- Lengths and parameter values can be numbers or formulas, like `inner_width / 2` or `length - 2 * 45`. Use `+ - * /` and parentheses, with a dot for decimals. A parameter can use other parameters, and loops are caught. Parameter names use letters, digits and `_` only, because `a-b` means a minus b.
 - Every add, parameter edit, material change and undo is checked. Two logs may touch but never overlap, and nothing may go below the ground.
 
 ## Stack
