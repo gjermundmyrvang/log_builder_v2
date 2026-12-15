@@ -1,7 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { makeExample } from "../lib/example";
-import { resolveLogs, withDescendants } from "../lib/geometry";
+import { resolveLogs, usesName, withDescendants } from "../lib/geometry";
+import { migrateV1 } from "../lib/migrate";
+import { resolveParameters } from "../lib/params";
 import type { LogSpec, Material, Parameter, Project } from "../types";
 
 type Snap = Pick<Project, "material" | "parameters" | "logs">;
@@ -23,8 +25,8 @@ interface State extends Snap {
   select: (id: string | null) => void;
   setDraft: (d: LogSpec | null) => void;
   refit: () => void;
-  addParameter: (name: string, valueMm: number) => string | null;
-  setParameter: (id: string, valueMm: number) => string | null;
+  addParameter: (name: string, expr: string) => string | null;
+  setParameter: (id: string, expr: string) => string | null;
   deleteParameter: (id: string) => string | null;
   addLog: (spec: Omit<LogSpec, "id">) => string | null;
   deleteLog: (id: string) => void;
@@ -55,7 +57,11 @@ export const useProject = create<State>()(
       /** Apply a change only if the resulting structure has no overlaps. Returns an error message or null. */
       const commit = (next: Partial<Snap>): string | null => {
         const cur = get();
-        const v = resolveLogs({ ...snap(cur), ...next });
+        const merged = { ...snap(cur), ...next };
+        const ps = resolveParameters(merged.parameters);
+        const bad = merged.parameters.find((p) => ps.errors[p.id]);
+        if (bad) return `${bad.name}: ${ps.errors[bad.id]}`;
+        const v = resolveLogs(merged);
         if (!v.ok) return v.message;
         set({ ...next, past: [...cur.past, snap(cur)].slice(-50), future: [] });
         return null;
@@ -74,35 +80,41 @@ export const useProject = create<State>()(
         setDraft: (draft) => set({ draft }),
         refit: () => set((s) => ({ fitKey: s.fitKey + 1 })),
 
-        addParameter: (name, valueMm) => {
-          if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(name))
-            return "Start with a letter, for example width or legLength.";
+        addParameter: (name, expr) => {
+          if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(name))
+            return "Start with a letter and use only letters, digits and _, for example width or leg_length.";
           if (
             get().parameters.some(
               (p) => p.name.toLowerCase() === name.toLowerCase(),
             )
           )
             return "That name is already used.";
-          if (!(valueMm > 0)) return "Enter a value above 0 mm.";
-          const p: Parameter = { id: crypto.randomUUID(), name, valueMm };
+          const p: Parameter = {
+            id: crypto.randomUUID(),
+            name,
+            expr: expr.trim(),
+          };
           return commit({ parameters: [...get().parameters, p] });
         },
 
-        setParameter: (id, valueMm) =>
+        setParameter: (id, expr) =>
           commit({
             parameters: get().parameters.map((p) =>
-              p.id === id ? { ...p, valueMm } : p,
+              p.id === id ? { ...p, expr: expr.trim() } : p,
             ),
           }),
 
         deleteParameter: (id) => {
-          if (
-            get().logs.some(
-              (l) => l.length.kind === "param" && l.length.parameterId === id,
-            )
-          ) {
+          const target = get().parameters.find((p) => p.id === id);
+          if (!target) return null;
+          if (get().logs.some((l) => usesName(l.length.expr, target.name)))
             return "Logs still use this parameter.";
-          }
+          if (
+            get().parameters.some(
+              (p) => p.id !== id && usesName(p.expr, target.name),
+            )
+          )
+            return "Another parameter still uses this one.";
           return commit({
             parameters: get().parameters.filter((p) => p.id !== id),
           });
@@ -176,7 +188,9 @@ export const useProject = create<State>()(
     },
     {
       name: "logbuilder-v2",
-      version: 1,
+      version: 2,
+      migrate: (persisted, version) =>
+        (version < 2 ? migrateV1(persisted) : persisted) as never,
       partialize: (s) => ({
         material: s.material,
         parameters: s.parameters,
